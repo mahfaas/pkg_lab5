@@ -1,0 +1,9 @@
+{
+  "name": "clipping-algorithms-lab5",
+  "private": true,
+  "type": "module",
+  "description": "Алгоритмы отсечения отрезков: Коэн-Сазерленд (прямоугольное окно) и Сайрус-Бек (выпуклый многоугольник)",
+  "scripts": {
+    "test": "node test/smoke.mjs"
+  }
+}

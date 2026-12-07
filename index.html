@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отсечение отрезков — Лабораторная работа 5 (вариант 4)</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Алгоритмы отсечения отрезков</h1>
+  <div class="subtitle">Лабораторная работа 5 · вариант 4 — алгоритм Коэна-Сазерленда (прямоугольное окно, явное задание прямой) + алгоритм Сайруса-Бека (отсечение отрезков выпуклым многоугольником)</div>
+</header>
+
+<nav id="tabs">
+  <button data-tab="cs" class="active">Коэн-Сазерленд: прямоугольное окно</button>
+  <button data-tab="cb">Сайрус-Бек: выпуклый многоугольник</button>
+  <button data-tab="docs">Документация</button>
+</nav>
+
+<main>
+  <aside id="sidebar">
+    <section class="panel" id="dataPanel">
+      <h2>Входные данные</h2>
+      <label class="file-label">Загрузить файл<input type="file" id="fileInput" accept=".txt" hidden></label>
+      <div class="hint">Формат: <code>n</code>, затем <code>n</code> строк отрезков <code>X1 Y1 X2 Y2</code>, затем окно <code>Xmin Ymin Xmax Ymax</code>; необязательная секция — <code>m</code> и <code>m</code> вершин многоугольника. Текст после «*» — комментарий.</div>
+      <textarea id="dataText" rows="14" spellcheck="false"></textarea>
+      <button id="applyData" class="primary">Применить данные</button>
+      <div class="ctrl">
+        <label>Количество случайных отрезков: <output id="randOut">24</output></label>
+        <input type="range" id="randCount" min="4" max="300" value="24">
+        <button id="genRandom" class="secondary">Сгенерировать случайные</button>
+      </div>
+      <button id="fitView" class="secondary">Вписать всё в окно просмотра</button>
+    </section>
+
+    <section class="panel" id="csPanel">
+      <h2>Отсекающее окно</h2>
+      <div class="fourfields">
+        <label>Xmin <input type="number" id="rectXmin" step="any"></label>
+        <label>Ymin <input type="number" id="rectYmin" step="any"></label>
+        <label>Xmax <input type="number" id="rectXmax" step="any"></label>
+        <label>Ymax <input type="number" id="rectYmax" step="any"></label>
+      </div>
+      <button id="applyRect" class="primary">Применить окно</button>
+      <label class="check"><input type="checkbox" id="csShowSource" checked> Показывать исходные отрезки</label>
+      <label class="check"><input type="checkbox" id="csShowCodes" checked> Подписывать коды концов выбранного отрезка</label>
+      <div class="hint">Окно можно перетаскивать мышью и растягивать за уголки; масштаб — колесом мыши, панорама — перетаскиванием фона. Клик по отрезку (на холсте или в таблице) выбирает его для трассировки.</div>
+    </section>
+
+    <section class="panel" id="cbPanel" hidden>
+      <h2>Отсекающий многоугольник</h2>
+      <label class="field">Пресет
+        <select id="polyPreset">
+          <option value="triangle">Треугольник</option>
+          <option value="diamond">Ромб</option>
+          <option value="pentagon" selected>Правильный пятиугольник</option>
+          <option value="hexagon">Правильный шестиугольник</option>
+          <option value="octagon">Правильный восьмиугольник</option>
+          <option value="random">Случайный выпуклый</option>
+        </select>
+      </label>
+      <button id="applyPreset" class="primary">Построить пресет</button>
+      <div class="img-meta" id="polyMeta"></div>
+      <label class="check"><input type="checkbox" id="cbShowNormals"> Показывать внутренние нормали сторон</label>
+      <div class="hint">Вершины можно перетаскивать мышью, многоугольник целиком — за внутреннюю область. Многоугольник обязан оставаться выпуклым — иначе алгоритм Сайруса-Бека неприменим (следите за индикатором выше).</div>
+    </section>
+  </aside>
+
+  <section id="content">
+    <div id="status">Готово к работе</div>
+
+    <div id="csView">
+      <div class="canvas-box"><canvas id="csCanvas" class="scene"></canvas></div>
+      <div class="legend">
+        <span><i class="sw" style="background:#4da3ff"></i> отсекающее окно</span>
+        <span><i class="sw" style="background:#c98a4b"></i> исходные отрезки</span>
+        <span><i class="sw" style="background:#7ee0a3"></i> видимые части</span>
+        <span><i class="sw" style="background:#ff7ad9"></i> выбранный отрезок</span>
+      </div>
+      <section class="panel results">
+        <h2>Результаты отсечения</h2>
+        <div class="tablewrap"><table id="csTable"></table></div>
+      </section>
+      <section class="panel trace">
+        <h2>Трассировка алгоритма для выбранного отрезка</h2>
+        <div id="csTrace"><div class="hint">Кликните по отрезку на холсте или по строке таблицы результатов.</div></div>
+      </section>
+    </div>
+
+    <div id="cbView" hidden>
+      <div class="canvas-box"><canvas id="cbCanvas" class="scene"></canvas></div>
+      <div class="legend">
+        <span><i class="sw" style="background:#4da3ff"></i> отсекающий многоугольник</span>
+        <span><i class="sw" style="background:#c98a4b"></i> исходные отрезки</span>
+        <span><i class="sw" style="background:#7ee0a3"></i> видимые части</span>
+        <span><i class="sw" style="background:#ff7ad9"></i> выбранный отрезок</span>
+      </div>
+      <section class="panel results">
+        <h2>Результаты отсечения</h2>
+        <div class="tablewrap"><table id="cbTable"></table></div>
+      </section>
+      <section class="panel trace">
+        <h2>Трассировка алгоритма для выбранного отрезка</h2>
+        <div id="cbTrace"><div class="hint">Кликните по отрезку на холсте или по строке таблицы результатов.</div></div>
+      </section>
+    </div>
+
+    <div id="docsTab" hidden>
+      <h2>Краткая справка</h2>
+      <h3>Алгоритм Коэна-Сазерленда (часть 1, вариант 4)</h3>
+      <p>Каждому концу отрезка присваивается 4-битный код положения относительно окна (лево/право/низ/верх). Если оба кода нулевые — отрезок целиком внутри (тривиальный приём). Если побитовое И кодов отлично от нуля — оба конца по одну сторону окна, отрезок целиком снаружи (тривиальная отбраковка). Иначе конец вне окна заменяется точкой пересечения прямой <code>y = k·x + b</code> с соответствующей границей, код пересчитывается, и проверка повторяется. Каждая итерация приближает отрезок к окну; всего их не более нескольких.</p>
+      <h3>Алгоритм Сайруса-Бека (часть 2, вариант 4)</h3>
+      <p>Отрезок задаётся параметрически: <code>P(t) = P0 + t·D</code>, <code>t ∈ [0, 1]</code>. Выпуклый многоугольник — пересечение полуплоскостей своих сторон. Для каждой стороны с внутренней нормалью <code>N</code> решается уравнение <code>N·(P(t) − V) = 0</code>, корень <code>t</code> — момент пересечения стороны. Пересечения-«входы» поднимают нижнюю границу <code>t0</code>, «выходы» опускают верхнюю <code>t1</code>. Если интервал <code>[t0, t1]</code> не пуст, видимая часть отрезка — <code>P(t0)…P(t1)</code>.</p>
+      <h3>Управление</h3>
+      <ul>
+        <li>колесо мыши — масштаб; перетаскивание фона — панорама;</li>
+        <li>окно (вкладка 1) перетаскивается за внутреннюю область, растягивается за уголки;</li>
+        <li>вершины многоугольника (вкладка 2) перетаскиваются мышью;</li>
+        <li>клик по отрезку — выбор для пошаговой трассировки.</li>
+      </ul>
+      <p class="hint">Подробное объяснение «на пальцах» — в файле docs/GUIDE.md, формулы — в docs/ALGORITHMS.md.</p>
+    </div>
+  </section>
+</main>
+
+<footer>Лабораторная работа 5 · вариант 4 · Коэн-Сазерленд + Сайрус-Бек · чистый HTML/CSS/JS, без зависимостей</footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
